@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>三大營養素追蹤器</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      max-width: 540px;
+      margin: 24px auto;
+      padding: 0 16px;
+      background: #f6f7f9;
+      color: #1f2937;
+    }
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    h1 { font-size: 20px; margin: 0 0 12px; }
+    h2 { font-size: 16px; margin: 0 0 10px; }
+    .row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+    .row label { width: 82px; font-size: 14px; flex-shrink: 0; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    label.field-label { display: block; font-size: 12px; color: #6b7280; margin-bottom: 4px; }
+    input, select, button {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      font-size: 14px;
+      box-sizing: border-box;
+    }
+    input, select { flex: 1; width: 100%; }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:disabled {
+      background: #9ca3af;
+      cursor: not-allowed;
+    }
+    button.success { background: #16a34a; }
+    button.danger { background: #ef4444; }
+    button.secondary { background: #e5e7eb; color: #1f2937; }
+    .bar-bg {
+      background: #e5e7eb;
+      height: 10px;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 4px 0 10px;
+    }
+    .bar-fill { height: 100%; background: #22c55e; width: 0%; transition: width 0.2s; }
+    .bar-fill.over { background: #ef4444; }
+    .item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 10px 0;
+      border-bottom: 1px solid #f0f2f5;
+      font-size: 14px;
+      gap: 10px;
+    }
+    .item:last-child { border-bottom: none; }
+    .item-info { flex: 1; min-width: 0; }
+    .item-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+      max-width: 210px;
+    }
+    .edit-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .edit-row input {
+      width: 96px;
+      flex: 0 0 auto;
+      padding: 5px 8px;
+      font-size: 13px;
+    }
+    .small { font-size: 12px; color: #6b7280; }
+    .log-toast {
+      font-size: 12px;
+      margin-bottom: 8px;
+      min-height: 18px;
+    }
+    .log-toast.ok { color: #16a34a; font-weight: 600; }
+    .log-toast.warn { color: #b45309; font-weight: 600; }
+    .preview-box {
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: #334155;
+      margin-bottom: 10px;
+      line-height: 1.5;
+    }
+    .notice-box {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+    .error-box {
+      background: #fee2e2;
+      border: 1px solid #ef4444;
+      color: #991b1b;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+    .search-results {
+      max-height: 240px;
+      overflow-y: auto;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+    .search-item {
+      padding: 8px 10px;
+      border-bottom: 1px solid #f0f2f5;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .search-item:last-child { border-bottom: none; }
+    .search-item:hover { background: #f3f4f6; }
+    .search-item.active { background: #dbeafe; }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      color: #374151;
+      margin-left: 4px;
+    }
+    .badge-state {
+      background: #fef3c7;
+      color: #92400e;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h1>今日三大營養素追蹤</h1>
+    <div class="small" id="kcal-summary">總熱量：0 / 2000 kcal</div>
+    <div id="bars" style="margin-top: 10px;"></div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <h2 style="margin:0;">每日目標設定</h2>
+        <button class="secondary" onclick="resetTargets()" style="padding:4px 8px; font-size:12px;">重設基準值</button>
+      </div>
+      <span class="small" id="target-kcal-preview">目標熱量：2000 kcal</span>
+    </div>
+    <div class="grid-2" style="margin-bottom:0;">
+      <div>
+        <label class="field-label" for="target-kcal">目標熱量 (kcal)</label>
+        <input type="number" id="target-kcal" min="0" step="50" oninput="updateTargets()" />
+      </div>
+      <div>
+        <label class="field-label" for="target-carbs">碳水 (g)</label>
+        <input type="number" id="target-carbs" min="0" step="5" oninput="updateTargets()" />
+      </div>
+      <div>
+        <label class="field-label" for="target-protein">蛋白質 (g)</label>
+        <input type="number" id="target-protein" min="0" step="5" oninput="updateTargets()" />
+      </div>
+      <div>
+        <label class="field-label" for="target-fat">脂肪 (g)</label>
+        <input type="number" id="target-fat" min="0" step="1" oninput="updateTargets()" />
+      </div>
+    </div>
+  </div>
+
+  <!-- 搜尋食藥署官方食品 -->
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <h2 style="margin:0;">搜尋食藥署官方食品</h2>
+      <span class="small" id="fda-count">載入中...</span>
+    </div>
+    <div id="fda-status"></div>
+    <div class="grid-2">
+      <div>
+        <label class="field-label" for="fda-cat">食品分類</label>
+        <select id="fda-cat" onchange="searchFdaFoods()">
+          <option value="">全部分類</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-label" for="fda-keyword">關鍵字（名稱／俗名）</label>
+        <input type="text" id="fda-keyword" placeholder="例如：白飯、雞胸、地瓜" oninput="searchFdaFoods()" />
+      </div>
+    </div>
+    <div class="small" id="fda-result-meta" style="margin-bottom:6px;">請輸入關鍵字或選擇分類（最多顯示前 30 筆）</div>
+    <div class="search-results" id="fda-results" style="display:none;"></div>
+
+    <div id="fda-selected-area" style="display:none;">
+      <div class="row">
+        <label for="fda-grams">克數 (g)</label>
+        <input type="number" id="fda-grams" min="0" value="100" step="10" oninput="updateFdaPreview()" />
+      </div>
+      <div class="preview-box" id="fda-preview"></div>
+      <div class="grid-2" style="margin-bottom:0;">
+        <button class="success" onclick="addFdaFoodToLogs()">加入今日攝取</button>
+        <button class="secondary" onclick="saveFdaFoodToCustom()">另存到我的自訂食物</button>
+      </div>
+    </div>
+    <div id="fda-feedback" style="margin-top:8px;"></div>
+  </div>
+
+  <div class="card">
+    <h2>快速新增食物</h2>
+    <div class="row">
+      <label for="food-select">食材</label>
+      <select id="food-select" onchange="updateQuickAddUnitUI()"></select>
+    </div>
+    <div class="row">
+      <label id="grams-input-label" for="grams-input">克數 (g)</label>
+      <input type="number" id="grams-input" min="0" value="100" step="10" />
+    </div>
+    <button id="quick-add-btn" onclick="addSelectedFood()" style="width: 100%;">加入今日清單</button>
+  </div>
+
+  <!-- 輸入包裝營養標示 -->
+  <div class="card">
+    <h2>輸入包裝營養標示</h2>
+    <div class="row">
+      <label for="pkg-name">品名</label>
+      <input type="text" id="pkg-name" placeholder="例如：RISEME 米果脆 / 蛋白棒" oninput="updatePkgPreview()" />
+    </div>
+    <div class="row">
+      <label for="pkg-unit">單位</label>
+      <select id="pkg-unit" onchange="handlePkgUnitChange()">
+        <option value="g" selected>g（公克）</option>
+        <option value="份">份</option>
+      </select>
+    </div>
+    <div class="grid-2">
+      <div>
+        <label class="field-label" id="pkg-basis-label" for="pkg-basis">標示基準 (g)</label>
+        <input type="number" id="pkg-basis" min="0.01" value="100" step="any" oninput="updatePkgPreview()" />
+      </div>
+      <div>
+        <label class="field-label" id="pkg-eaten-label" for="pkg-eaten">實際攝取 (g)</label>
+        <input type="number" id="pkg-eaten" min="0" value="100" step="5" oninput="updatePkgPreview()" />
+      </div>
+    </div>
+    <div class="grid-3">
+      <div>
+        <label class="field-label" for="pkg-carbs">標示碳水 (g)</label>
+        <input type="number" id="pkg-carbs" min="0" value="0" step="0.1" oninput="updatePkgPreview()" />
+      </div>
+      <div>
+        <label class="field-label" for="pkg-protein">標示蛋白 (g)</label>
+        <input type="number" id="pkg-protein" min="0" value="0" step="0.1" oninput="updatePkgPreview()" />
+      </div>
+      <div>
+        <label class="field-label" for="pkg-fat">標示脂肪 (g)</label>
+        <input type="number" id="pkg-fat" min="0" value="0" step="0.1" oninput="updatePkgPreview()" />
+      </div>
+    </div>
+    <div class="preview-box" id="pkg-preview">換算預覽（100 / 100 g）：碳水 0.0g / 蛋白質 0.0g / 脂肪 0.0g（0 kcal）</div>
+    <div class="grid-2" style="margin-bottom:0;">
+      <button id="pkg-add-btn" class="success" onclick="addPackagedFood(false)">加入今日清單</button>
+      <button id="pkg-save-add-btn" class="secondary" onclick="addPackagedFood(true)">存為常用並加入</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+      <h2 style="margin:0;">今日紀錄</h2>
+      <button class="danger" onclick="clearAll()" style="padding:6px 10px; font-size:12px;">清空全部</button>
+    </div>
+    <div id="log-toast" class="log-toast" aria-live="polite"></div>
+    <div id="list"></div>
+  </div>
+
+  <!-- 在主要程式執行前載入食藥署資料 -->
+  <script src="foods.js"></script>
+
+  <script>
+    // ====== 1. 預設目標與食材資料庫 ======
+    const DEFAULT_TARGETS = { kcal: 2000, carbs: 300, protein: 60, fat: 60 };
+
+    const BASE_FOOD_DB = {};
+
+    // ====== 2. 狀態與存讀檔 (localStorage) ======
+    const LOG_STORAGE_KEY = "dd_macro_logs_v1";
+    const TARGET_STORAGE_KEY = "dd_macro_targets_v1";
+    const CUSTOM_FOOD_KEY = "dd_macro_custom_foods_v1";
+
+    function calcKcal(c, p, f) {
+      return c * 4 + p * 4 + f * 9;
+    }
+
+    function safeNonNegative(value, fallback = 0) {
+      const num = parseFloat(value);
+      return isNaN(num) ? fallback : Math.max(0, num);
+    }
+
+    function loadTargets() {
+      const raw = JSON.parse(localStorage.getItem(TARGET_STORAGE_KEY) || "null");
+      if (!raw || typeof raw !== "object") return { ...DEFAULT_TARGETS };
+
+      const carbs = safeNonNegative(raw.carbs, DEFAULT_TARGETS.carbs);
+      const protein = safeNonNegative(raw.protein, DEFAULT_TARGETS.protein);
+      const fat = safeNonNegative(raw.fat, DEFAULT_TARGETS.fat);
+      const hasKcal = raw.kcal !== undefined && raw.kcal !== null && Number.isFinite(Number(raw.kcal));
+      const kcal = hasKcal ? Math.max(0, Number(raw.kcal)) : calcKcal(carbs, protein, fat);
+
+      return { kcal, carbs, protein, fat };
+    }
+
+    let logs = JSON.parse(localStorage.getItem(LOG_STORAGE_KEY) || "[]");
+    let targets = loadTargets();
+    let customFoods = JSON.parse(localStorage.getItem(CUSTOM_FOOD_KEY) || "{}");
+
+    let editingLogId = null;
+    let logToast = { text: "", type: "" };
+    let idSeq = 0;
+
+    function createUniqueLogId() {
+      idSeq += 1;
+      return Date.now() * 1000 + (idSeq % 1000);
+    }
+
+    function setLogToast(text, type = "ok") {
+      logToast = { text, type };
+    }
+
+    function normalizeUnit(unit) {
+      return unit === "份" ? "份" : "g";
+    }
+
+    function formatAmount(amount, unit) {
+      const u = normalizeUnit(unit);
+      return u === "份" ? `${amount} 份` : `${amount}g`;
+    }
+
+    function getFoodDB() {
+      return { ...BASE_FOOD_DB, ...customFoods };
+    }
+
+    function saveLogs() {
+      localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(logs));
+    }
+
+    function saveTargets() {
+      localStorage.setItem(TARGET_STORAGE_KEY, JSON.stringify(targets));
+    }
+
+    function saveCustomFoods() {
+      localStorage.setItem(CUSTOM_FOOD_KEY, JSON.stringify(customFoods));
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // ====== 3. 食藥署官方食品資料初始化與搜尋 ======
+    const hasFdaData = Array.isArray(window.FOOD_DATA) && window.FOOD_DATA.length > 0;
+    const fdaData = hasFdaData ? window.FOOD_DATA : [];
+    let currentFdaResults = [];
+    let selectedFdaFood = null;
+
+    function initFdaSection() {
+      const countEl = document.getElementById("fda-count");
+      const statusEl = document.getElementById("fda-status");
+      const catEl = document.getElementById("fda-cat");
+      const keywordEl = document.getElementById("fda-keyword");
+
+      if (!hasFdaData) {
+        countEl.textContent = "共 0 筆";
+        statusEl.innerHTML = `<div class="error-box">⚠️ 未偵測到 <code>foods.js</code> 或 <code>window.FOOD_DATA</code> 載入失敗。請確認 <code>foods.js</code> 與 <code>index.html</code> 放在同一個資料夾、檔名大小寫完全一致，且檔案格式為 <code>window.FOOD_DATA = [...]</code>。目前其他功能仍可正常使用。</div>`;
+        catEl.disabled = true;
+        keywordEl.disabled = true;
+        document.getElementById("fda-result-meta").textContent = "官方資料庫尚未載入。";
+        return;
+      }
+
+      countEl.textContent = `共載入 ${fdaData.length.toLocaleString()} 筆`;
+      const cats = Array.from(new Set(fdaData.map(item => (item.cat || "").trim()).filter(Boolean))).sort();
+      cats.forEach(cat => {
+        const opt = document.createElement("option");
+        opt.value = cat;
+        opt.textContent = cat;
+        catEl.appendChild(opt);
+      });
+    }
+
+    function normalizeText(str) {
+      return String(str || "").toLowerCase().replace(/\s+/g, "");
+    }
+
+    function formatVal(value, ratio, digits = 1, unit = "") {
+      if (value === null || value === undefined || Number.isNaN(Number(value))) {
+        return "—";
+      }
+      return `${(Number(value) * ratio).toFixed(digits)}${unit}`;
+    }
+
+    function searchFdaFoods() {
+      if (!hasFdaData) return;
+
+      const selectedCat = document.getElementById("fda-cat").value.trim();
+      const rawKeyword = document.getElementById("fda-keyword").value.trim();
+      const normKeyword = normalizeText(rawKeyword);
+      const resultsEl = document.getElementById("fda-results");
+      const metaEl = document.getElementById("fda-result-meta");
+
+      if (!selectedCat && !normKeyword) {
+        resultsEl.style.display = "none";
+        resultsEl.innerHTML = "";
+        metaEl.textContent = "請輸入關鍵字或選擇分類（最多顯示前 30 筆）";
+        return;
+      }
+
+      const matched = [];
+      for (let i = 0; i < fdaData.length; i++) {
+        const item = fdaData[i];
+        if (selectedCat && (item.cat || "").trim() !== selectedCat) continue;
+        if (normKeyword) {
+          const nameHit = normalizeText(item.name).includes(normKeyword);
+          const aliasHit = normalizeText(item.alias).includes(normKeyword);
+          if (!nameHit && !aliasHit) continue;
+        }
+        matched.push(item);
+        if (matched.length >= 30) break;
+      }
+
+      currentFdaResults = matched;
+      resultsEl.style.display = "block";
+
+      if (matched.length === 0) {
+        metaEl.textContent = "找不到符合條件的食品";
+        resultsEl.innerHTML = `<div class="search-item small" style="cursor:default;">沒有符合的資料，請換個關鍵字或分類。</div>`;
+        return;
+      }
+
+      metaEl.textContent = matched.length === 30
+        ? "顯示前 30 筆結果（請輸入更精準的關鍵字縮小範圍）"
+        : `找到 ${matched.length} 筆結果`;
+
+      resultsEl.innerHTML = matched.map((item, idx) => {
+        const isActive = selectedFdaFood && selectedFdaFood.id === item.id;
+        const stateText = (item.state || "").trim();
+        const stateBadge = stateText ? `<span class="badge badge-state">${escapeHtml(stateText)}</span>` : "";
+        const aliasText = (item.alias || "").trim() ? `（俗名：${escapeHtml(item.alias)}）` : "";
+        return `
+          <div class="search-item ${isActive ? "active" : ""}" onclick="selectFdaFood(${idx})">
+            <div>
+              <strong>${escapeHtml(item.name)}</strong>${stateBadge}
+              <span class="badge">${escapeHtml(item.cat || "未分類")}</span>
+            </div>
+            <div class="small">
+              ${aliasText}每100g：${formatVal(item.kcal, 1, 0, " kcal")} / 碳 ${formatVal(item.c, 1, 1, "g")} / 蛋 ${formatVal(item.p, 1, 1, "g")} / 脂 ${formatVal(item.f, 1, 1, "g")}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function selectFdaFood(idx) {
+      const item = currentFdaResults[idx];
+      if (!item) return;
+      selectedFdaFood = item;
+      document.getElementById("fda-selected-area").style.display = "block";
+      document.getElementById("fda-feedback").innerHTML = "";
+      searchFdaFoods();
+      updateFdaPreview();
+    }
+
+    function getMissingMacroFields(item) {
+      const fieldMap = [
+        ["kcal", "熱量"],
+        ["c", "碳水"],
+        ["p", "蛋白質"],
+        ["f", "脂肪"],
+      ];
+      return fieldMap
+        .filter(([key]) => item[key] === null || item[key] === undefined || Number.isNaN(Number(item[key])))
+        .map(([, label]) => label);
+    }
+
+    function updateFdaPreview() {
+      if (!selectedFdaFood) return;
+      const item = selectedFdaFood;
+      const grams = safeNonNegative(document.getElementById("fda-grams").value, 0);
+      const ratio = grams / 100;
+      const stateText = (item.state || "").trim();
+      const stateDisplay = stateText ? `【${escapeHtml(stateText)}】` : "";
+
+      const html = `
+        <div><strong>${escapeHtml(item.name)}</strong> ${stateDisplay}<span class="small">（${grams}g 換算）</span></div>
+        <div>
+          熱量：<strong>${formatVal(item.kcal, ratio, 0, " kcal")}</strong> ｜
+          碳水：<strong>${formatVal(item.c, ratio, 1, "g")}</strong> ｜
+          蛋白：<strong>${formatVal(item.p, ratio, 1, "g")}</strong> ｜
+          脂肪：<strong>${formatVal(item.f, ratio, 1, "g")}</strong>
+        </div>
+        <div class="small">
+          膳食纖維：${formatVal(item.fiber, ratio, 1, "g")} ｜
+          糖：${formatVal(item.sugar, ratio, 1, "g")} ｜
+          鈉：${formatVal(item.na, ratio, 0, " mg")}
+        </div>
+      `;
+      document.getElementById("fda-preview").innerHTML = html;
+    }
+
+    function addFdaFoodToLogs() {
+      if (!selectedFdaFood) return;
+      const item = selectedFdaFood;
+      const grams = safeNonNegative(document.getElementById("fda-grams").value, 0);
+      if (grams <= 0) return;
+
+      const ratio = grams / 100;
+      const missingFields = getMissingMacroFields(item);
+      const carbs = item.c !== null && item.c !== undefined ? Number(item.c) * ratio : 0;
+      const protein = item.p !== null && item.p !== undefined ? Number(item.p) * ratio : 0;
+      const fat = item.f !== null && item.f !== undefined ? Number(item.f) * ratio : 0;
+      const kcal = item.kcal !== null && item.kcal !== undefined
+        ? Number(item.kcal) * ratio
+        : calcKcal(carbs, protein, fat);
+
+      const stateText = (item.state || "").trim();
+      const displayName = stateText ? `${item.name}（${stateText}）` : item.name;
+
+      logs.push({
+        id: createUniqueLogId(),
+        name: displayName,
+        grams,
+        unit: "g",
+        carbs,
+        protein,
+        fat,
+        kcal,
+      });
+      setLogToast(`已加入「${displayName}」${formatAmount(grams, "g")}`, "ok");
+      saveLogs();
+      render();
+
+      const feedbackEl = document.getElementById("fda-feedback");
+      if (missingFields.length > 0) {
+        feedbackEl.innerHTML = `<div class="notice-box">已加入「${escapeHtml(displayName)}」${grams}g。提醒：官方資料此筆缺少 <strong>${missingFields.join("、")}</strong>，累計時已暫以 0 計算避免出現 NaN。</div>`;
+      } else {
+        feedbackEl.innerHTML = `<div class="small" style="color:#16a34a;">已加入「${escapeHtml(displayName)}」${grams}g 到今日攝取。</div>`;
+      }
+    }
+
+    function saveFdaFoodToCustom() {
+      if (!selectedFdaFood) return;
+      const item = selectedFdaFood;
+      const stateText = (item.state || "").trim();
+      const displayName = stateText ? `${item.name}（${stateText}）` : item.name;
+      const missingFields = getMissingMacroFields(item);
+
+      customFoods[displayName] = {
+        carbs: item.c !== null && item.c !== undefined ? Number(item.c) : 0,
+        protein: item.p !== null && item.p !== undefined ? Number(item.p) : 0,
+        fat: item.f !== null && item.f !== undefined ? Number(item.f) : 0,
+        unit: "g",
+      };
+      saveCustomFoods();
+      refreshFoodSelect(displayName);
+
+      const feedbackEl = document.getElementById("fda-feedback");
+      if (missingFields.length > 0) {
+        feedbackEl.innerHTML = `<div class="notice-box">已另存「${escapeHtml(displayName)}」到我的自訂食物。提醒：官方資料缺少 <strong>${missingFields.join("、")}</strong>，存入時缺值已暫設為 0。</div>`;
+      } else {
+        feedbackEl.innerHTML = `<div class="small" style="color:#16a34a;">已另存「${escapeHtml(displayName)}」到我的自訂食物，可在下方「快速新增食物」直接選取。</div>`;
+      }
+    }
+
+    // ====== 4. 初始化下拉選單與目標輸入框 ======
+    const selectEl = document.getElementById("food-select");
+    const gramsInputEl = document.getElementById("grams-input");
+    const quickAddBtn = document.getElementById("quick-add-btn");
+
+    function updateQuickAddUnitUI() {
+      const db = getFoodDB();
+      const names = Object.keys(db);
+      const labelEl = document.getElementById("grams-input-label");
+
+      if (names.length === 0) {
+        labelEl.textContent = "克數 (g)";
+        return;
+      }
+
+      const name = selectEl.value;
+      const info = db[name];
+      const unit = normalizeUnit(info && info.unit);
+
+      if (unit === "份") {
+        labelEl.textContent = "份數 (份)";
+        gramsInputEl.step = "0.5";
+        if (parseFloat(gramsInputEl.value) === 100) gramsInputEl.value = "1";
+      } else {
+        labelEl.textContent = "克數 (g)";
+        gramsInputEl.step = "10";
+        if (parseFloat(gramsInputEl.value) === 1) gramsInputEl.value = "100";
+      }
+    }
+
+    function refreshFoodSelect(selectedName = "") {
+      const db = getFoodDB();
+      const names = Object.keys(db);
+      selectEl.innerHTML = "";
+
+      if (names.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "尚無自訂食物，請先從食藥署或包裝標示新增";
+        selectEl.appendChild(opt);
+        selectEl.disabled = true;
+        gramsInputEl.disabled = true;
+        quickAddBtn.disabled = true;
+        updateQuickAddUnitUI();
+        return;
+      }
+
+      selectEl.disabled = false;
+      gramsInputEl.disabled = false;
+      quickAddBtn.disabled = false;
+
+      names.forEach(name => {
+        const opt = document.createElement("option");
+        opt.value = name;
+        const unit = normalizeUnit(db[name].unit);
+        const unitTag = unit === "份" ? " / 份" : "";
+        opt.textContent = customFoods[name] ? `${name}（自訂${unitTag}）` : name;
+        selectEl.appendChild(opt);
+      });
+      if (selectedName && db[selectedName]) {
+        selectEl.value = selectedName;
+      }
+      updateQuickAddUnitUI();
+    }
+
+    function syncTargetInputs() {
+      document.getElementById("target-kcal").value = targets.kcal;
+      document.getElementById("target-carbs").value = targets.carbs;
+      document.getElementById("target-protein").value = targets.protein;
+      document.getElementById("target-fat").value = targets.fat;
+    }
+
+    initFdaSection();
+    refreshFoodSelect();
+    syncTargetInputs();
+
+    // ====== 5. 原有操作函式 ======
+    function updateTargets() {
+      targets = {
+        kcal: safeNonNegative(document.getElementById("target-kcal").value, DEFAULT_TARGETS.kcal),
+        carbs: safeNonNegative(document.getElementById("target-carbs").value),
+        protein: safeNonNegative(document.getElementById("target-protein").value),
+        fat: safeNonNegative(document.getElementById("target-fat").value),
+      };
+      saveTargets();
+      render();
+    }
+
+    function resetTargets() {
+      targets = { ...DEFAULT_TARGETS };
+      syncTargetInputs();
+      saveTargets();
+      render();
+    }
+
+    function handlePkgUnitChange() {
+      const unit = normalizeUnit(document.getElementById("pkg-unit").value);
+      const basisLabel = document.getElementById("pkg-basis-label");
+      const eatenLabel = document.getElementById("pkg-eaten-label");
+      const basisInput = document.getElementById("pkg-basis");
+      const eatenInput = document.getElementById("pkg-eaten");
+
+      if (unit === "份") {
+        basisLabel.textContent = "標示基準 (份)";
+        eatenLabel.textContent = "實際攝取 (份)";
+        eatenInput.step = "0.5";
+        if (parseFloat(basisInput.value) === 100) basisInput.value = "1";
+        if (parseFloat(eatenInput.value) === 100) eatenInput.value = "1";
+      } else {
+        basisLabel.textContent = "標示基準 (g)";
+        eatenLabel.textContent = "實際攝取 (g)";
+        eatenInput.step = "5";
+        if (parseFloat(basisInput.value) === 1) basisInput.value = "100";
+        if (parseFloat(eatenInput.value) === 1) eatenInput.value = "100";
+      }
+
+      updatePkgPreview();
+    }
+
+    function getPkgValues() {
+      const name = document.getElementById("pkg-name").value.trim() || "包裝食品";
+      const unit = normalizeUnit(document.getElementById("pkg-unit").value);
+      const rawBasis = document.getElementById("pkg-basis").value.trim();
+      const parsedBasis = parseFloat(rawBasis);
+      const validBasis = rawBasis !== "" && Number.isFinite(parsedBasis) && parsedBasis > 0;
+      const basis = validBasis ? parsedBasis : 0;
+
+      const eaten = safeNonNegative(document.getElementById("pkg-eaten").value, 0);
+      const carbsRaw = safeNonNegative(document.getElementById("pkg-carbs").value, 0);
+      const proteinRaw = safeNonNegative(document.getElementById("pkg-protein").value, 0);
+      const fatRaw = safeNonNegative(document.getElementById("pkg-fat").value, 0);
+
+      const ratio = validBasis ? eaten / basis : 0;
+      const carbs = carbsRaw * ratio;
+      const protein = proteinRaw * ratio;
+      const fat = fatRaw * ratio;
+      const kcal = calcKcal(carbs, protein, fat);
+
+      const savedFood = validBasis
+        ? unit === "份"
+          ? {
+              carbs: carbsRaw / basis,
+              protein: proteinRaw / basis,
+              fat: fatRaw / basis,
+              unit: "份",
+            }
+          : {
+              carbs: (carbsRaw / basis) * 100,
+              protein: (proteinRaw / basis) * 100,
+              fat: (fatRaw / basis) * 100,
+              unit: "g",
+            }
+        : null;
+
+      return { name, unit, basis, validBasis, eaten, carbs, protein, fat, kcal, savedFood };
+    }
+
+    function updatePkgPreview() {
+      const v = getPkgValues();
+      const previewEl = document.getElementById("pkg-preview");
+      const addBtn = document.getElementById("pkg-add-btn");
+      const saveAddBtn = document.getElementById("pkg-save-add-btn");
+
+      if (!v.validBasis) {
+        previewEl.textContent = "標示基準必須大於 0，請輸入有效的正數（避免除以 0）。";
+        addBtn.disabled = true;
+        saveAddBtn.disabled = true;
+        return;
+      }
+
+      addBtn.disabled = false;
+      saveAddBtn.disabled = false;
+      previewEl.textContent =
+        `換算預覽（${v.eaten} / ${v.basis} ${v.unit}）：碳水 ${v.carbs.toFixed(1)}g / 蛋白質 ${v.protein.toFixed(1)}g / 脂肪 ${v.fat.toFixed(1)}g（${Math.round(v.kcal)} kcal）`;
+    }
+
+    function addPackagedFood(shouldSaveFood) {
+      const v = getPkgValues();
+      if (!v.validBasis || v.eaten <= 0) return;
+
+      if (shouldSaveFood && v.savedFood) {
+        customFoods[v.name] = v.savedFood;
+        saveCustomFoods();
+        refreshFoodSelect(v.name);
+      }
+
+      const displayName = shouldSaveFood ? `${v.name}（自訂）` : v.name;
+      logs.push({
+        id: createUniqueLogId(),
+        name: displayName,
+        grams: v.eaten,
+        unit: v.unit,
+        carbs: v.carbs,
+        protein: v.protein,
+        fat: v.fat,
+        kcal: v.kcal,
+      });
+      setLogToast(`已加入「${displayName}」${formatAmount(v.eaten, v.unit)}`, "ok");
+      saveLogs();
+      render();
+    }
+
+    function addSelectedFood() {
+      const db = getFoodDB();
+      const name = selectEl.value;
+      const amount = safeNonNegative(gramsInputEl.value, 0);
+      if (amount <= 0 || !db[name]) return;
+
+      const info = db[name];
+      const unit = normalizeUnit(info.unit);
+      const ratio = unit === "份" ? amount : amount / 100;
+      const carbs = info.carbs * ratio;
+      const protein = info.protein * ratio;
+      const fat = info.fat * ratio;
+
+      logs.push({
+        id: createUniqueLogId(),
+        name,
+        grams: amount,
+        unit,
+        carbs,
+        protein,
+        fat,
+        kcal: calcKcal(carbs, protein, fat)
+      });
+      setLogToast(`已加入「${name}」${formatAmount(amount, unit)}`, "ok");
+      saveLogs();
+      render();
+    }
+
+    function startEditLog(id) {
+      editingLogId = id;
+      logToast = { text: "", type: "" };
+      render();
+      const input = document.getElementById(`edit-grams-${id}`);
+      if (input) {
+        input.focus();
+        input.select();
+      }
+    }
+
+    function cancelEditLog() {
+      editingLogId = null;
+      render();
+    }
+
+    function handleEditKeydown(event, id) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        confirmEditLog(id);
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        cancelEditLog();
+      }
+    }
+
+    function confirmEditLog(id) {
+      const idx = logs.findIndex(item => item.id === id);
+      if (idx === -1) {
+        editingLogId = null;
+        render();
+        return;
+      }
+
+      const inputEl = document.getElementById(`edit-grams-${id}`);
+      const raw = inputEl ? inputEl.value.trim() : "";
+      const newAmount = Number(raw);
+      const item = logs[idx];
+      const unit = normalizeUnit(item.unit);
+
+      if (raw === "" || !Number.isFinite(newAmount) || newAmount <= 0) {
+        setLogToast(`請輸入大於 0 的有效${unit === "份" ? "份數" : "克數"}，已保留原本數值。`, "warn");
+        render();
+        return;
+      }
+
+      const oldAmount = Number(item.grams);
+      if (!Number.isFinite(oldAmount) || oldAmount <= 0) {
+        setLogToast(`此筆舊${unit === "份" ? "份數" : "克數"}無效（小於或等於 0），無法等比例換算。`, "warn");
+        render();
+        return;
+      }
+
+      const ratio = newAmount / oldAmount;
+      const safeNum = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
+
+      const nextCarbs = safeNum(item.carbs) * ratio;
+      const nextProtein = safeNum(item.protein) * ratio;
+      const nextFat = safeNum(item.fat) * ratio;
+      const nextKcal = item.kcal !== undefined && item.kcal !== null && Number.isFinite(Number(item.kcal))
+        ? Number(item.kcal) * ratio
+        : calcKcal(nextCarbs, nextProtein, nextFat);
+
+      logs[idx] = {
+        ...item,
+        grams: newAmount,
+        unit,
+        carbs: nextCarbs,
+        protein: nextProtein,
+        fat: nextFat,
+        kcal: nextKcal,
+      };
+
+      editingLogId = null;
+      setLogToast(`已更新「${item.name}」為 ${formatAmount(newAmount, unit)}`, "ok");
+      saveLogs();
+      render();
+    }
+
+    function repeatLog(id) {
+      const source = logs.find(item => item.id === id);
+      if (!source) return;
+
+      const safeNum = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
+      const unit = normalizeUnit(source.unit);
+      const carbs = safeNum(source.carbs);
+      const protein = safeNum(source.protein);
+      const fat = safeNum(source.fat);
+      const kcal = source.kcal !== undefined && source.kcal !== null && Number.isFinite(Number(source.kcal))
+        ? Number(source.kcal)
+        : calcKcal(carbs, protein, fat);
+
+      logs.push({
+        id: createUniqueLogId(),
+        name: source.name,
+        grams: safeNum(source.grams),
+        unit,
+        carbs,
+        protein,
+        fat,
+        kcal,
+      });
+
+      setLogToast(`已再加入一筆「${source.name}」`, "ok");
+      saveLogs();
+      render();
+    }
+
+    function removeItem(id) {
+      if (editingLogId === id) editingLogId = null;
+      logs = logs.filter(item => item.id !== id);
+      saveLogs();
+      render();
+    }
+
+    function clearAll() {
+      if (logs.length === 0) return;
+      if (confirm("確定要清空今日所有紀錄嗎？")) {
+        editingLogId = null;
+        logs = [];
+        logToast = { text: "", type: "" };
+        saveLogs();
+        render();
+      }
+    }
+
+    // ====== 6. 渲染畫面 ======
+    function render() {
+      const total = logs.reduce(
+        (acc, cur) => ({
+          carbs: acc.carbs + (Number.isFinite(Number(cur.carbs)) ? Number(cur.carbs) : 0),
+          protein: acc.protein + (Number.isFinite(Number(cur.protein)) ? Number(cur.protein) : 0),
+          fat: acc.fat + (Number.isFinite(Number(cur.fat)) ? Number(cur.fat) : 0),
+          kcal: acc.kcal + (Number.isFinite(Number(cur.kcal)) ? Number(cur.kcal) : 0),
+        }),
+        { carbs: 0, protein: 0, fat: 0, kcal: 0 }
+      );
+
+      const targetKcal = Math.round(safeNonNegative(targets.kcal, DEFAULT_TARGETS.kcal));
+      const macroKcal = Math.round(calcKcal(targets.carbs, targets.protein, targets.fat));
+      const previewNote = Math.abs(targetKcal - macroKcal) > 0
+        ? `（三大營養素換算約 ${macroKcal} kcal）`
+        : "";
+
+      document.getElementById("target-kcal-preview").textContent = `目標熱量：${targetKcal} kcal${previewNote}`;
+      document.getElementById("kcal-summary").textContent =
+        `總熱量：${Math.round(total.kcal)} / ${targetKcal} kcal`;
+
+      const labels = [
+        ["carbs", "碳水"],
+        ["protein", "蛋白質"],
+        ["fat", "脂肪"],
+      ];
+      document.getElementById("bars").innerHTML = labels.map(([key, label]) => {
+        const val = total[key];
+        const target = targets[key];
+        const pct = target > 0 ? Math.min((val / target) * 100, 100) : (val > 0 ? 100 : 0);
+        const diff = target - val;
+        const status = diff >= 0 ? `剩 ${diff.toFixed(1)}g` : `超 ${Math.abs(diff).toFixed(1)}g`;
+        const overClass = diff < 0 ? "over" : "";
+        return `
+          <div style="display:flex; justify-content:space-between; font-size:13px;">
+            <span><strong>${label}</strong>：${val.toFixed(1)} / ${target}g</span>
+            <span style="color:${diff < 0 ? "#ef4444" : "#6b7280"}">${status}</span>
+          </div>
+          <div class="bar-bg"><div class="bar-fill ${overClass}" style="width:${pct}%"></div></div>
+        `;
+      }).join("");
+
+      const toastEl = document.getElementById("log-toast");
+      toastEl.className = `log-toast ${logToast.type || ""}`;
+      toastEl.textContent = logToast.text || "";
+
+      const listEl = document.getElementById("list");
+      if (logs.length === 0) {
+        listEl.innerHTML = `<div class="small">目前還沒有紀錄，從上方新增第一筆吧！</div>`;
+        return;
+      }
+
+      listEl.innerHTML = logs.map(item => {
+        const safeNum = v => (Number.isFinite(Number(v)) ? Number(v) : 0);
+        const unit = item.unit === "份" ? "份" : "g";
+        const grams = safeNum(item.grams);
+        const carbs = safeNum(item.carbs);
+        const protein = safeNum(item.protein);
+        const fat = safeNum(item.fat);
+        const kcal = safeNum(item.kcal);
+        const isEditing = editingLogId === item.id;
+        const editBtnLabel = unit === "份" ? "改份數" : "改克數";
+
+        return `
+          <div class="item">
+            <div class="item-info">
+              <div><strong>${escapeHtml(item.name)}</strong> (${formatAmount(grams, unit)})</div>
+              <div class="small">碳 ${carbs.toFixed(1)}g / 蛋 ${protein.toFixed(1)}g / 脂 ${fat.toFixed(1)}g · ${Math.round(kcal)} kcal</div>
+              ${isEditing ? `
+                <div class="edit-row">
+                  <input
+                    type="number"
+                    id="edit-grams-${item.id}"
+                    min="0.01"
+                    step="any"
+                    value="${escapeHtml(grams)}"
+                    onkeydown="handleEditKeydown(event, ${item.id})"
+                    aria-label="新的${unit === "份" ? "份數" : "克數"}"
+                  />
+                  <span class="small">${unit}</span>
+                  <button class="success" onclick="confirmEditLog(${item.id})" style="padding:5px 10px; font-size:12px;">確定</button>
+                  <button class="secondary" onclick="cancelEditLog()" style="padding:5px 10px; font-size:12px;">取消</button>
+                </div>
+              ` : ""}
+            </div>
+            <div class="item-actions">
+              <button class="secondary" onclick="startEditLog(${item.id})" style="padding:4px 8px; font-size:12px;">${editBtnLabel}</button>
+              <button class="secondary" onclick="repeatLog(${item.id})" style="padding:4px 8px; font-size:12px;">再吃一次</button>
+              <button class="secondary" onclick="removeItem(${item.id})" style="padding:4px 8px; font-size:12px;">刪除</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    updatePkgPreview();
+    render();
+  </script>
+</body>
+</html>
